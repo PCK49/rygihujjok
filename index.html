@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raymond Lo Dictates Terms to the Alphabet</title>
+    <style>
+        :root {
+            --neon-red: #ff003c;
+            --bg-dark: #0a0a0a;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #eee;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        #game-container {
+            border: 2px solid var(--neon-red);
+            padding: 40px;
+            background: rgba(20, 20, 20, 0.9);
+            box-shadow: 0 0 20px var(--neon-red);
+            max-width: 800px;
+            position: relative;
+        }
+
+        h1 {
+            color: var(--neon-red);
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            margin-bottom: 10px;
+        }
+
+        .quote {
+            font-style: italic;
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        #target-text {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            min-height: 1.5em;
+            color: #555;
+        }
+
+        .highlight {
+            color: var(--neon-red);
+            text-shadow: 0 0 10px var(--neon-red);
+        }
+
+        #input-display {
+            font-size: 2rem;
+            color: #fff;
+            letter-spacing: 2px;
+            margin-top: 10px;
+            min-height: 1.2em;
+        }
+
+        #stats {
+            margin-top: 30px;
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            border-top: 1px solid #333;
+            padding-top: 20px;
+        }
+
+        .stat-box {
+            font-size: 1.2rem;
+        }
+
+        .stat-val {
+            display: block;
+            font-weight: bold;
+            color: var(--neon-red);
+        }
+
+        #status-msg {
+            margin-top: 20px;
+            height: 20px;
+            font-weight: bold;
+        }
+
+        /* Shake effect for Magnitude 7.5 earthquake */
+        .shake {
+            animation: shake 0.1s infinite;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            50% { transform: translate(-1px, -2px) rotate(-1deg); }
+            100% { transform: translate(1px, 1px) rotate(0deg); }
+        }
+
+        .fire-mode {
+            text-shadow: 0 0 10px #ffaa00, 0 0 20px #ff5500, 0 0 30px #ff0000;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>Raymond Lo Simulator</h1>
+        <p class="quote">"I don't need a spellchecker. The dictionary adjusts itself to match whatever I type."</p>
+        
+        <div id="target-text">Loading alphabet terms...</div>
+        
+        <div id="input-display"></div>
+        <div id="status-msg">STRIKE THE HOME ROW TO BEGIN</div>
+
+        <div id="stats">
+            <div class="stat-box">WPM <span id="wpm-val" class="stat-val">0</span></div>
+            <div class="stat-box">Magnitude <span id="mag-val" class="stat-val">0.0</span></div>
+            <div class="stat-box">Backspaces <span id="bs-val" class="stat-val">0</span></div>
+        </div>
+    </div>
+
+    <script>
+        const targetText = "The quick brown fox was typed into oblivion by no other then RAYMOND LO while Mario cried";
+        const targetEl = document.getElementById('target-text');
+        const inputEl = document.getElementById('input-display');
+        const wpmEl = document.getElementById('wpm-val');
+        const magEl = document.getElementById('mag-val');
+        const bsEl = document.getElementById('bs-val');
+        const statusEl = document.getElementById('status-msg');
+        const container = document.getElementById('game-container');
+
+        let currentInput = "";
+        let startTime = null;
+        let isGameOver = false;
+
+        // Render target text with spans
+        targetEl.innerHTML = targetText.split('').map(char => `<span>${char}</span>`).join('');
+        const spans = targetEl.querySelectorAll('span');
+
+        window.addEventListener('keydown', (e) => {
+            if (isGameOver) return;
+
+            // RULE 1: The Backspace Rule (A felony)
+            if (e.key === "Backspace") {
+                statusEl.innerText = "FELONY COMMITTED: DELETE HARD DRIVE IMMEDIATELY";
+                statusEl.style.color = "yellow";
+                bsEl.innerText = "SHAME";
+                return;
+            }
+
+            // Only capture single characters
+            if (e.key.length !== 1) return;
+
+            if (!startTime) startTime = Date.now();
+
+            const nextChar = targetText[currentInput.length];
+            
+            if (e.key.toUpperCase() === nextChar) {
+                spans[currentInput.length].classList.add('highlight');
+                currentInput += e.key.toUpperCase();
+                inputEl.innerText = currentInput;
+                
+                updateStats();
+                triggerEffects();
+
+                if (currentInput.length === targetText.length) {
+                    victory();
+                }
+            } else {
+                statusEl.innerText = "TYPO DETECTED? IMPOSSIBLE. YOU ARE NOT RAYMOND.";
+            }
+        });
+
+        function updateStats() {
+            const elapsedMinutes = (Date.now() - startTime) / 60000;
+            const wpm = Math.round((currentInput.length / 5) / elapsedMinutes);
+            
+            // Raymond's stats are special
+            if (wpm > 150) {
+                wpmEl.innerText = "YES";
+                magEl.innerText = "7.5 (DANGER)";
+            } else {
+                wpmEl.innerText = wpm;
+                magEl.innerText = (wpm / 20).toFixed(1);
+            }
+        }
+
+        function triggerEffects() {
+            // Magnitude 7.5 Earthquake effect
+            if (currentInput.length % 5 === 0) {
+                container.classList.add('shake');
+                setTimeout(() => container.classList.remove('shake'), 100);
+            }
+
+            // Fire Mode
+            if (currentInput.length > 20) {
+                inputEl.classList.add('fire-mode');
+            }
+        }
+
+        function victory() {
+            isGameOver = true;
+            statusEl.innerText = "Still not better then Ray.";
+            wpmEl.innerText = "∞";
+            magEl.innerText = "🔥 🔥 🔥";
+            targetEl.innerHTML = "<h1>GAME OVER: YOU WIN!!!!</h1>";
+        }
+    </script>
+</body>
+</html>
